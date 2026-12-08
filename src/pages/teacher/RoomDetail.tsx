@@ -2,12 +2,16 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { QRCodeSVG } from 'qrcode.react';
 import {
+  ArrowDown,
   ArrowLeft,
   ArrowRight,
+  ArrowUp,
+  ArrowUpDown,
   ClipboardCheck,
-  Clock,
   Copy,
   DoorOpen,
+  Eye,
+  EyeOff,
   FileText,
   Mic,
   QrCode,
@@ -18,11 +22,24 @@ import { Avatar, Badge, Empty, Modal, StatCard } from '../../components/ui';
 import { useApp } from '../../store/AppStore';
 import { formatDate, formatTime, statusMeta } from '../../data/mock';
 
+type SortKey = 'name' | 'ticket' | 'time' | 'materials' | 'status';
+
+const STATUS_RANK: Record<string, number> = {
+  waiting: 0,
+  approved: 1,
+  submitted: 2,
+  graded: 3,
+  rejected: 4,
+};
+
 export function RoomDetail() {
   const { roomId } = useParams<{ roomId: string }>();
   const navigate = useNavigate();
   const { state, approveEntry, rejectEntry, finishRoom, notify } = useApp();
   const [finishOpen, setFinishOpen] = useState(false);
+  const [sortKey, setSortKey] = useState<SortKey>('time');
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
+  const [hideGraded, setHideGraded] = useState(false);
   const room = state.rooms.find((item) => item.id === roomId);
 
   if (!room) {
@@ -50,6 +67,65 @@ export function RoomDetail() {
   const graded = room.participants.filter((entry) => entry.status === 'graded');
   const activeRoomId = room.id;
   const activeRoomCode = room.code;
+
+  const visibleParticipants = room.participants
+    .filter((entry) => !hideGraded || entry.status !== 'graded')
+    .slice()
+    .sort((a, b) => {
+      let diff = 0;
+      switch (sortKey) {
+        case 'name':
+          diff = a.name.localeCompare(b.name, 'ru');
+          break;
+        case 'ticket':
+          diff = a.ticketNumber - b.ticketNumber;
+          break;
+        case 'time':
+          diff = a.joinedAt.localeCompare(b.joinedAt);
+          break;
+        case 'materials':
+          diff = a.photos.length - b.photos.length || Number(a.hasAudio) - Number(b.hasAudio);
+          break;
+        case 'status':
+          diff = (STATUS_RANK[a.status] ?? 0) - (STATUS_RANK[b.status] ?? 0);
+          break;
+      }
+      return sortDir === 'asc' ? diff : -diff;
+    });
+
+  function toggleSort(key: SortKey) {
+    if (key === sortKey) {
+      setSortDir((dir) => (dir === 'asc' ? 'desc' : 'asc'));
+    } else {
+      setSortKey(key);
+      setSortDir('asc');
+    }
+  }
+
+  function sortHeader(key: SortKey, label: string) {
+    const isActive = sortKey === key;
+    return (
+      <th aria-sort={isActive ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+        <button
+          type="button"
+          className={`th-sort${isActive ? ' active' : ''}`}
+          onClick={() => toggleSort(key)}
+          title="Сортировать по столбцу"
+        >
+          {label}
+          {isActive ? (
+            sortDir === 'asc' ? (
+              <ArrowUp size={13} />
+            ) : (
+              <ArrowDown size={13} />
+            )
+          ) : (
+            <ArrowUpDown size={13} className="sort-idle" />
+          )}
+        </button>
+      </th>
+    );
+  }
 
   function copyCode() {
     navigator.clipboard?.writeText(activeRoomCode).catch(() => undefined);
@@ -115,24 +191,46 @@ export function RoomDetail() {
                 <div className="card-title">Очередь и участники</div>
                 <div className="card-sub">Подтверждайте вход и открывайте работы на проверку</div>
               </div>
-              <Badge tone="blue" plain>
-                всего {room.participants.length}
-              </Badge>
+              <div className="row" style={{ gap: 8 }}>
+                <button
+                  type="button"
+                  className={`btn btn-sm ${hideGraded ? 'btn-primary' : 'btn-ghost'}`}
+                  onClick={() => setHideGraded((value) => !value)}
+                  aria-pressed={hideGraded}
+                  disabled={!graded.length}
+                  title={
+                    graded.length
+                      ? hideGraded
+                        ? 'Показать оценённых участников'
+                        : 'Скрыть всех оценённых участников'
+                      : 'Оценённых участников пока нет'
+                  }
+                >
+                  {hideGraded ? <EyeOff size={14} /> : <Eye size={14} />}
+                  {hideGraded ? 'Показать оценённых' : 'Скрыть оценённых'}
+                  {graded.length > 0 && ` (${graded.length})`}
+                </button>
+                <Badge tone="blue" plain>
+                  {hideGraded
+                    ? `показано ${visibleParticipants.length} из ${room.participants.length}`
+                    : `всего ${room.participants.length}`}
+                </Badge>
+              </div>
             </div>
             <div className="table-wrap">
               <table className="table">
                 <thead>
                   <tr>
-                    <th>Студент</th>
-                    <th>Билет</th>
-                    <th>Время</th>
-                    <th>Материалы</th>
-                    <th>Статус</th>
+                    {sortHeader('name', 'Студент')}
+                    {sortHeader('ticket', 'Билет')}
+                    {sortHeader('time', 'Время')}
+                    {sortHeader('materials', 'Материалы')}
+                    {sortHeader('status', 'Статус')}
                     <th style={{ textAlign: 'right' }}>Действия</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {room.participants.map((entry) => (
+                  {visibleParticipants.map((entry) => (
                     <tr key={entry.id}>
                       <td>
                         <div className="row">
@@ -239,42 +337,19 @@ export function RoomDetail() {
                       </td>
                     </tr>
                   )}
+                  {!visibleParticipants.length && room.participants.length > 0 && (
+                    <tr>
+                      <td colSpan={6}>
+                        <Empty
+                          title="Оценённые участники скрыты"
+                          note="Нажмите «Показать оценённых», чтобы вернуть их в таблицу."
+                          icon={<FileText size={22} />}
+                        />
+                      </td>
+                    </tr>
+                  )}
                 </tbody>
               </table>
-            </div>
-          </div>
-
-          <div className="card">
-            <div className="card-head">
-              <div>
-                <div className="card-title">Как проходит экзамен</div>
-                <div className="card-sub">Поток данных из спецификации</div>
-              </div>
-            </div>
-            <div className="card-body">
-              <div className="timeline">
-                {[
-                  ['Студент входит по PIN', 'Указывает ФИО, номер билета и попадает в очередь.'],
-                  ['Преподаватель подтверждает вход', 'Проверяет запрос и допускает студента в комнату.'],
-                  ['Загрузка конспекта', 'До 10 фотографий листов A4 в jpg или png.'],
-                  ['Запись устного ответа', 'Аудио начинается с началом разговора и уходит на обработку.'],
-                  ['Распознавание и сверка', 'Текст и диалог сравниваются с эталонным билетом.'],
-                  ['Финальная оценка', 'Преподаватель утверждает оценку; медиа удаляются, отчёт остаётся.'],
-                ].map(([title, note], index) => (
-                  <div className="timeline-item" key={title}>
-                    <div className="timeline-rail">
-                      <div className={`timeline-dot ${index === 0 ? 'current' : 'done'}`}>
-                        {index + 1}
-                      </div>
-                      {index < 5 && <div className="timeline-line" />}
-                    </div>
-                    <div className="timeline-body">
-                      <b>{title}</b>
-                      <p>{note}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
             </div>
           </div>
         </div>
@@ -303,10 +378,6 @@ export function RoomDetail() {
               <span className="btn btn-ghost btn-icon" aria-label="QR-код">
                 <QrCode size={16} />
               </span>
-            </div>
-            <div className="note" style={{ marginTop: 14 }}>
-              <Clock size={16} style={{ flex: 'none', marginTop: 1 }} />
-              Студент открывает мобильный интерфейс, вводит PIN, ФИО и номер билета.
             </div>
           </div>
 
@@ -341,19 +412,6 @@ export function RoomDetail() {
                     ).toFixed(1)
                   : '—'}
               </b>
-            </div>
-          </div>
-
-          <div className="card card-pad">
-            <div className="row" style={{ marginBottom: 8 }}>
-              <span className="stat-icon amber">
-                <Mic size={17} />
-              </span>
-              <div className="semibold small">Ограничения демо</div>
-            </div>
-            <div className="tiny muted" style={{ lineHeight: 1.65 }}>
-              Аудиозапись имитируется, распознавание и оценка берутся из мок-данных. Реальные модели
-              и сервер не подключены.
             </div>
           </div>
         </div>

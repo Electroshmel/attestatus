@@ -62,6 +62,15 @@ function loadState(): DemoState {
     if (!raw) return initialState;
     const parsed = JSON.parse(raw) as DemoState;
     if (!parsed?.rooms || !parsed?.tickets) return initialState;
+    // Migrate the old demo teacher account to the new admin account.
+    if (parsed.teacher?.email === 'e.petrova@university.ru') {
+      parsed.teacher = initialState.teacher;
+    }
+    // Migrate the old demo room PIN to the new one.
+    const legacyPins = ['482915', '111111'];
+    parsed.rooms = parsed.rooms.map((room) =>
+      legacyPins.includes(room.code) ? { ...room, code: initialState.rooms[0].code } : room,
+    );
     return parsed;
   } catch {
     return initialState;

@@ -21,8 +21,7 @@ export function Admin() {
   const active = state.rooms.filter((room) => room.status === 'active');
   const finished = state.rooms.filter((room) => room.status === 'finished');
   const users = [
-    { name: state.teacher.name, email: state.teacher.email, role: 'Преподаватель', tone: 'blue' as const },
-    { name: 'Администратор системы', email: 'admin@university.ru', role: 'Админ', tone: 'lime' as const },
+    { name: state.teacher.name, email: state.teacher.email, role: 'Администратор', tone: 'lime' as const },
     ...state.students.map((student) => ({
       name: student.name,
       email: `student${student.id.replace(/\D/g, '')}@university.ru`,
@@ -70,7 +69,7 @@ export function Admin() {
         </div>
 
         <div className="stats-grid" style={{ marginBottom: 22 }}>
-          <StatCard label="Пользователи" value={state.students.length + 2} note="преподаватели и студенты" icon={<Users size={18} />} />
+          <StatCard label="Пользователи" value={state.students.length + 1} note="преподаватели и студенты" icon={<Users size={18} />} />
           <StatCard label="Активные комнаты" value={active.length} note="идут прямо сейчас" icon={<DoorOpen size={18} />} tone="green" />
           <StatCard label="Завершённые" value={finished.length} note="архив экзаменов" icon={<ShieldCheck size={18} />} />
           <StatCard label="Хранилище" value="1,2 ГБ" note="демо-значение" icon={<HardDrive size={18} />} tone="amber" />

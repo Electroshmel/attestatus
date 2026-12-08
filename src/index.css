@@ -521,6 +521,37 @@ button {
   vertical-align: middle;
 }
 
+.th-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.th-sort:hover {
+  color: var(--text);
+}
+
+.th-sort .sort-idle {
+  opacity: 0.35;
+}
+
+.th-sort.active {
+  color: var(--brand-dark);
+}
+
+.th-sort:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
 .table tbody tr:last-child td {
   border-bottom: 0;
 }
@@ -2422,6 +2453,18 @@ button {
   grid-template-columns: minmax(0, 1fr) 330px;
   gap: 18px;
   align-items: start;
+}
+
+.dash-counters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 640px) {
+  .dash-counters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .students-grid {

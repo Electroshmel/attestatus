@@ -15,8 +15,8 @@ import { Brand } from '../components/Brand';
 
 export function Login() {
   const navigate = useNavigate();
-  const [email, setEmail] = useState('e.petrova@university.ru');
-  const [password, setPassword] = useState('demo1234');
+  const [email, setEmail] = useState('admin@university.ru');
+  const [password, setPassword] = useState('312167');
   const [showPassword, setShowPassword] = useState(false);
 
   function submit(event: FormEvent) {
@@ -129,8 +129,8 @@ export function Login() {
         <div className="note auth-demo">
           <KeyRound size={15} style={{ flex: 'none', marginTop: 1 }} />
           <div>
-            Демо-режим: пароль не проверяется. Нажмите «Войти как преподаватель» или выберите
-            «Студент», чтобы открыть нужный интерфейс.
+            Демо-режим: пароль не проверяется. Демо-код: 312167. Нажмите «Войти как
+            преподаватель» или выберите «Студент», чтобы открыть нужный интерфейс.
           </div>
         </div>
 

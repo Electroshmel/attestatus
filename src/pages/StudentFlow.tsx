@@ -539,12 +539,6 @@ export function StudentFlow() {
           </button>
         </div>
 
-        <div className="note warn">
-          <TriangleExclamationPoint size={17} style={{ flex: 'none', marginTop: 1 }} />
-          В демо микрофон не записывается: таймер и волна имитируются. По ТЗ запись можно
-          останавливать и отправлять частями.
-        </div>
-
         <button type="button" className="btn btn-ghost btn-sm" onClick={() => setStep('upload')}>
           <ArrowLeft size={15} />
           Назад к фотографиям

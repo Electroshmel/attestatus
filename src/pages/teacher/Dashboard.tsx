@@ -1,16 +1,8 @@
 import { Link } from 'react-router-dom';
-import {
-  ArrowRight,
-  BookOpen,
-  ChartColumn,
-  Clock,
-  DoorOpen,
-  Plus,
-  ScanText,
-} from 'lucide-react';
-import { Avatar, Badge, Empty, ProgressBar } from '../../components/ui';
+import { ArrowRight, Clock, DoorOpen, Plus } from 'lucide-react';
+import { Avatar, Badge, Empty } from '../../components/ui';
 import { useApp } from '../../store/AppStore';
-import { formatDate, formatTime, plural, statusMeta } from '../../data/mock';
+import { formatDate, formatTime } from '../../data/mock';
 
 export function Dashboard() {
   const { state, activeRoom } = useApp();
@@ -36,33 +28,31 @@ export function Dashboard() {
       name: entry.name,
       note: `Просит вход · билет №${entry.ticketNumber}`,
       room: activeRoom,
-      tone: 'amber' as const,
       label: 'В очереди',
+      tone: 'amber' as const,
     })),
     ...submittedAll.map(({ room, entry }) => ({
       id: entry.id,
       name: entry.name,
       note: `Работа на проверке · билет №${entry.ticketNumber}`,
       room,
-      tone: 'blue' as const,
       label: 'Проверить',
+      tone: 'blue' as const,
     })),
-  ].slice(0, 5);
+  ].slice(0, 4);
+
+  const approved = activeRoom?.participants.filter((entry) => entry.status === 'approved').length ?? 0;
+  const submitted = activeRoom?.participants.filter((entry) => entry.status === 'submitted').length ?? 0;
+  const graded = activeRoom?.participants.filter((entry) => entry.status === 'graded').length ?? 0;
 
   return (
     <>
       <div className="page-head">
         <div>
           <h1>Добрый день, {state.teacher.name.split(' ')[0]}</h1>
-          <p className="page-sub">
-            {today}
-          </p>
+          <p className="page-sub">{today}</p>
         </div>
         <div className="row">
-          <Link to="/teacher/rooms" className="btn btn-ghost">
-            <DoorOpen size={17} />
-            Все комнаты
-          </Link>
           <Link to="/teacher/rooms?new=1" className="btn btn-primary">
             <Plus size={17} />
             Создать комнату
@@ -75,9 +65,13 @@ export function Dashboard() {
           <div className="card">
             <div className="card-head">
               <div>
-                <div className="card-title">Активная комната</div>
+                <div className="card-title">
+                  {activeRoom ? 'Активная комната' : 'Экзаменационная комната'}
+                </div>
                 <div className="card-sub">
-                  {activeRoom ? `${activeRoom.discipline} · ${group?.name ?? 'группа'}` : 'Сейчас нет открытых комнат'}
+                  {activeRoom
+                    ? `${activeRoom.title} · ${group?.name ?? 'группа'}`
+                    : 'Сейчас нет открытых комнат'}
                 </div>
               </div>
               {activeRoom ? (
@@ -86,6 +80,7 @@ export function Dashboard() {
                 <Badge tone="gray">Нет комнаты</Badge>
               )}
             </div>
+
             {activeRoom ? (
               <div className="card-body stack">
                 <div className="between" style={{ flexWrap: 'wrap' }}>
@@ -106,7 +101,7 @@ export function Dashboard() {
                   </Link>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12 }}>
+                <div className="dash-counters">
                   <div className="soft-panel">
                     <div className="tiny muted">Очередь</div>
                     <div className="semibold" style={{ fontSize: 22 }}>
@@ -116,42 +111,20 @@ export function Dashboard() {
                   <div className="soft-panel">
                     <div className="tiny muted">В комнате</div>
                     <div className="semibold" style={{ fontSize: 22 }}>
-                      {activeRoom.participants.filter((entry) => entry.status === 'approved').length}
+                      {approved}
                     </div>
                   </div>
                   <div className="soft-panel">
                     <div className="tiny muted">На проверке</div>
                     <div className="semibold" style={{ fontSize: 22 }}>
-                      {activeRoom.participants.filter((entry) => entry.status === 'submitted').length}
+                      {submitted}
                     </div>
                   </div>
-                </div>
-
-                <div>
-                  <div className="between" style={{ marginBottom: 8 }}>
-                    <span className="semibold small">Очередь на вход</span>
-                    <span className="tiny muted">
-                      {waiting.length ? `${waiting.length} ${plural(waiting.length, 'запрос', 'запроса', 'запросов')}` : 'пусто'}
-                    </span>
-                  </div>
-                  <div className="list">
-                    {waiting.slice(0, 3).map((entry) => (
-                      <div className="list-item" key={entry.id}>
-                        <Avatar name={entry.name} />
-                        <div className="grow">
-                          <div className="semibold small">{entry.name}</div>
-                          <div className="tiny muted">
-                            Билет №{entry.ticketNumber} · подошёл в {formatTime(entry.joinedAt)}
-                          </div>
-                        </div>
-                        <Badge tone="amber">Ждёт</Badge>
-                      </div>
-                    ))}
-                    {!waiting.length && (
-                      <div className="small muted" style={{ padding: '10px 0' }}>
-                        Новые запросы появятся здесь, когда студенты введут код комнаты.
-                      </div>
-                    )}
+                  <div className="soft-panel">
+                    <div className="tiny muted">Оценено</div>
+                    <div className="semibold" style={{ fontSize: 22 }}>
+                      {graded}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -168,7 +141,7 @@ export function Dashboard() {
             <div className="card-head">
               <div>
                 <div className="card-title">Последние комнаты</div>
-                <div className="card-sub">История экзаменов и текущие сессии</div>
+                <div className="card-sub">Текущие сессии и завершённые экзамены</div>
               </div>
               <Link to="/teacher/rooms" className="small semibold">
                 Все комнаты
@@ -180,16 +153,13 @@ export function Dashboard() {
                   <tr>
                     <th>Комната</th>
                     <th>Группа</th>
-                    <th>Код</th>
                     <th>Дата</th>
-                    <th>Оценено</th>
                     <th>Статус</th>
                   </tr>
                 </thead>
                 <tbody>
                   {state.rooms.slice(0, 4).map((room) => {
                     const roomGroup = state.groups.find((item) => item.id === room.groupId);
-                    const graded = room.participants.filter((entry) => entry.status === 'graded').length;
                     return (
                       <tr key={room.id}>
                         <td>
@@ -199,9 +169,7 @@ export function Dashboard() {
                           <div className="tiny muted">{room.discipline}</div>
                         </td>
                         <td>{roomGroup?.name ?? '—'}</td>
-                        <td className="mono">{room.code}</td>
                         <td>{formatDate(room.createdAt)}</td>
-                        <td>{graded}</td>
                         <td>
                           <Badge tone={room.status === 'active' ? 'green' : 'gray'}>
                             {room.status === 'active' ? 'Активна' : 'Завершена'}
@@ -219,7 +187,10 @@ export function Dashboard() {
         <div className="stack">
           <div className="card">
             <div className="card-head">
-              <div className="card-title">Требуют внимания</div>
+              <div>
+                <div className="card-title">Требуют внимания</div>
+                <div className="card-sub">Очередь и работы на проверке</div>
+              </div>
               <Badge tone={attention.length ? 'amber' : 'green'} plain>
                 {attention.length}
               </Badge>
@@ -255,118 +226,8 @@ export function Dashboard() {
               </div>
             </div>
           </div>
-
-          <div className="card">
-            <div className="card-head">
-              <div className="card-title">Быстрые действия</div>
-            </div>
-            <div className="card-body stack-sm">
-              <Link to="/teacher/rooms?new=1" className="btn btn-primary btn-block">
-                <Plus size={16} />
-                Создать комнату
-              </Link>
-              <Link to="/teacher/tickets" className="btn btn-ghost btn-block">
-                <BookOpen size={16} />
-                Банк билетов
-              </Link>
-              <Link to="/teacher/analytics" className="btn btn-ghost btn-block">
-                <ChartColumn size={16} />
-                Открыть аналитику
-              </Link>
-            </div>
-          </div>
-
-          <div className="card card-pad">
-            <div className="row" style={{ marginBottom: 10 }}>
-              <span className="stat-icon">
-                <ScanText size={18} />
-              </span>
-              <div>
-                <div className="semibold small">Проверка с ИИ</div>
-                <div className="tiny muted">предварительная оценка</div>
-              </div>
-            </div>
-            <div className="tiny muted" style={{ marginBottom: 6 }}>
-              Средняя точность распознавания в демо
-            </div>
-            <ProgressBar value={94} tone="green" />
-            <div className="tiny muted" style={{ marginTop: 8 }}>
-              94% · мок-значение, модель не подключена
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="card" style={{ marginTop: 22 }}>
-        <div className="card-head">
-          <div>
-            <div className="card-title">Статусы работ в активной комнате</div>
-            <div className="card-sub">Кто уже в комнате и чьи материалы ждут проверки</div>
-          </div>
-          {activeRoom && (
-            <Link to={`/teacher/rooms/${activeRoom.id}`} className="btn btn-ghost btn-sm">
-              Управлять
-              <ArrowRight size={14} />
-            </Link>
-          )}
-        </div>
-        <div className="table-wrap">
-          <table className="table">
-            <thead>
-              <tr>
-                <th>Студент</th>
-                <th>Билет</th>
-                <th>Материалы</th>
-                <th>Статус</th>
-                <th>Действие</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(activeRoom?.participants ?? []).map((entry) => (
-                <tr key={entry.id}>
-                  <td>
-                    <div className="row">
-                      <Avatar name={entry.name} />
-                      <span className="semibold">{entry.name}</span>
-                    </div>
-                  </td>
-                  <td>№{entry.ticketNumber}</td>
-                  <td>
-                    <span className="small muted">
-                      {entry.photos.length} фото · {entry.hasAudio ? 'аудио' : 'без аудио'}
-                    </span>
-                  </td>
-                  <td>
-                    <Badge tone={entry.status === 'graded' ? 'green' : entry.status === 'waiting' ? 'amber' : 'blue'}>
-                      {statusMeta[entry.status].label}
-                    </Badge>
-                  </td>
-                  <td>
-                    {entry.status === 'submitted' ? (
-                      <Link
-                        to={`/teacher/rooms/${activeRoom?.id}/review/${entry.id}`}
-                        className="btn btn-soft btn-sm"
-                      >
-                        Проверить
-                      </Link>
-                    ) : (
-                      <span className="tiny muted">—</span>
-                    )}
-                  </td>
-                </tr>
-              ))}
-              {!activeRoom?.participants.length && (
-                <tr>
-                  <td colSpan={5}>
-                    <Empty title="В комнате пока никого" note="Студенты появятся после входа по PIN." />
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
         </div>
       </div>
     </>
   );
 }
-

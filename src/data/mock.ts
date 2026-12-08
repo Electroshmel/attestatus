@@ -92,7 +92,7 @@ export interface DemoState {
   teacher: { name: string; email: string };
 }
 
-export const DEMO_PIN = '482915';
+export const DEMO_PIN = '312167';
 
 export const statusMeta: Record<EntryStatus, { label: string; badge: string }> = {
   waiting: { label: 'Ожидает', badge: 'badge-amber' },
@@ -209,7 +209,7 @@ function generatedAi(ticketNumber: number, name: string): AiReview {
 }
 
 export const initialState: DemoState = {
-  teacher: { name: 'Елена Петрова', email: 'e.petrova@university.ru' },
+  teacher: { name: 'Администратор системы', email: 'admin@university.ru' },
   groups: [
     { id: 'g1', name: 'ИС-21', program: 'Информационные системы', course: 3 },
     { id: 'g2', name: 'ПИ-22', program: 'Прикладная информатика', course: 2 },
